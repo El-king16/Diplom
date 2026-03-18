@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\BoilerAutomation.csproj": {}
+    "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\BoilerAutomation.csproj": {}
   },
   "projects": {
-    "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\BoilerAutomation.csproj": {
+    "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\BoilerAutomation.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\BoilerAutomation.csproj",
+        "projectUniqueName": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\BoilerAutomation.csproj",
         "projectName": "BoilerAutomation",
-        "projectPath": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\BoilerAutomation.csproj",
+        "projectPath": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\BoilerAutomation.csproj",
         "packagesPath": "C:\\Users\\knyaz\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\obj\\",
+        "outputPath": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

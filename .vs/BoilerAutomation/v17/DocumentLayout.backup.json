@@ -1,34 +1,38 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\",
+  "WorkspaceRootPath": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation\\boilerautomation\\telegramconfig.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\telegramconfig.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\deviceinfo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\deviceinfo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation\\boilerautomation\\sensordatareader.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\sensordatareader.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation\\boilerautomation\\readme.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}",
-      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\readme.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation\\boilerautomation\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
       "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation\\boilerautomation\\boilerautomation.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\sensordatareader.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\sensordatareader.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\telegramsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\telegramsender.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\telegramconfig.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\telegramconfig.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\boilerautomation.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
       "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\boilerautomation.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation\\boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\mainform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|c:\\users\\knyaz\\source\\repos\\boilerautomation v2\\boilerautomation\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D8C487F5-80C2-4B49-A1CB-E2B55E2B92F0}|BoilerAutomation\\BoilerAutomation.csproj|solutionrelative:boilerautomation\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -38,67 +42,76 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 3,
+          "SelectedChildIndex": 0,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "SensorDataReader.cs",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\SensorDataReader.cs",
-              "RelativeDocumentMoniker": "BoilerAutomation\\SensorDataReader.cs",
-              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\SensorDataReader.cs",
-              "RelativeToolTip": "BoilerAutomation\\SensorDataReader.cs",
-              "ViewState": "AgIAAEgAAAAAAAAAAAAAAD0AAAA/AAAAAAAAAA==",
+              "DocumentIndex": 0,
+              "Title": "DeviceInfo.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\DeviceInfo.cs",
+              "RelativeDocumentMoniker": "BoilerAutomation\\DeviceInfo.cs",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\DeviceInfo.cs",
+              "RelativeToolTip": "BoilerAutomation\\DeviceInfo.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-14T17:19:12.017Z",
+              "WhenOpened": "2026-03-18T08:46:13.178Z",
               "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "TelegramSender.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\TelegramSender.cs",
+              "RelativeDocumentMoniker": "BoilerAutomation\\TelegramSender.cs",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\TelegramSender.cs",
+              "RelativeToolTip": "BoilerAutomation\\TelegramSender.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA8AAAAxAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-15T19:52:39.374Z"
             },
             {
               "$type": "Document",
               "DocumentIndex": 3,
+              "Title": "SensorDataReader.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\SensorDataReader.cs",
+              "RelativeDocumentMoniker": "BoilerAutomation\\SensorDataReader.cs",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\SensorDataReader.cs",
+              "RelativeToolTip": "BoilerAutomation\\SensorDataReader.cs",
+              "ViewState": "AgIAACAAAAAAAAAAAAAswD0AAAA/AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-14T17:19:12.017Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
               "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\Program.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\Program.cs",
               "RelativeDocumentMoniker": "BoilerAutomation\\Program.cs",
-              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\Program.cs",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\Program.cs",
               "RelativeToolTip": "BoilerAutomation\\Program.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-14T17:19:08.492Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "README.md",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\README.md",
-              "RelativeDocumentMoniker": "BoilerAutomation\\README.md",
-              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\README.md",
-              "RelativeToolTip": "BoilerAutomation\\README.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-03-14T16:42:12.078Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "TelegramConfig.cs",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\TelegramConfig.cs",
-              "RelativeDocumentMoniker": "BoilerAutomation\\TelegramConfig.cs",
-              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\TelegramConfig.cs",
-              "RelativeToolTip": "BoilerAutomation\\TelegramConfig.cs",
-              "ViewState": "AgIAABEAAAAAAAAAAAAAACIAAAAqAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-14T16:39:43.159Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-03-14T17:19:08.492Z"
             },
             {
               "$type": "Document",
               "DocumentIndex": 5,
+              "Title": "TelegramConfig.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\TelegramConfig.cs",
+              "RelativeDocumentMoniker": "BoilerAutomation\\TelegramConfig.cs",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\TelegramConfig.cs",
+              "RelativeToolTip": "BoilerAutomation\\TelegramConfig.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAAvAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-14T16:39:43.159Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
               "Title": "BoilerAutomation.csproj",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\BoilerAutomation.csproj",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\BoilerAutomation.csproj",
               "RelativeDocumentMoniker": "BoilerAutomation\\BoilerAutomation.csproj",
-              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\BoilerAutomation.csproj",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\BoilerAutomation.csproj",
               "RelativeToolTip": "BoilerAutomation\\BoilerAutomation.csproj",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAABEAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
@@ -106,28 +119,27 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 1,
               "Title": "MainForm.cs",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\MainForm.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\MainForm.cs",
               "RelativeDocumentMoniker": "BoilerAutomation\\MainForm.cs",
-              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\MainForm.cs",
+              "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\MainForm.cs",
               "RelativeToolTip": "BoilerAutomation\\MainForm.cs",
-              "ViewState": "AgIAADkBAAAAAAAAAAAIwEYBAAAuAAAAAAAAAA==",
+              "ViewState": "AgIAAEsBAAAAAAAAAAAAwGwAAAA2AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-03-14T16:34:01.918Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 2,
               "Title": "MainForm.cs [\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u043E\u0440]",
-              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\MainForm.cs",
+              "DocumentMoniker": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation v2\\BoilerAutomation\\MainForm.cs",
               "RelativeDocumentMoniker": "BoilerAutomation\\MainForm.cs",
               "ToolTip": "C:\\Users\\knyaz\\source\\repos\\BoilerAutomation\\BoilerAutomation\\MainForm.cs [\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u043E\u0440]",
-              "RelativeToolTip": "BoilerAutomation\\MainForm.cs [\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u043E\u0440]",
+              "RelativeToolTip": "..\\BoilerAutomation\\BoilerAutomation\\MainForm.cs [\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u043E\u0440]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-14T16:32:46.24Z",
-              "EditorCaption": " [\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u043E\u0440]"
+              "WhenOpened": "2026-03-14T16:32:46.24Z"
             }
           ]
         }

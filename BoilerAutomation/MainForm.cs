@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
@@ -14,7 +15,7 @@ namespace BoilerAutomation
 {
     public class MainForm : Form
     {
-        // Цвета 
+        // ── Цвета ────────────────────────────────────────────
         static readonly Color CBackground  = Color.FromArgb(248, 249, 250);
         static readonly Color CCard        = Color.White;
         static readonly Color CBorder      = Color.FromArgb(232, 234, 237);
@@ -26,43 +27,68 @@ namespace BoilerAutomation
         static readonly Color CAlertBg     = Color.FromArgb(255, 243, 224);
         static readonly Color CAlertFg     = Color.FromArgb(230, 81, 0);
 
-        // Шрифты
+        // ── Шрифты ───────────────────────────────────────────
         static readonly Font FTitle = new("Segoe UI", 11f, FontStyle.Bold);
         static readonly Font FBig   = new("Segoe UI", 22f, FontStyle.Bold);
         static readonly Font FMed   = new("Segoe UI", 10f, FontStyle.Bold);
         static readonly Font FPump  = new("Segoe UI", 17f, FontStyle.Bold);
-        static readonly Font FSmall = new("Segoe UI",  8.5f);
-        static readonly Font FLabel = new("Segoe UI",  8f,  FontStyle.Bold);
-        static readonly Font FLog   = new("Consolas",  9f);
+        static readonly Font FSmall = new("Segoe UI", 8.5f);
+        static readonly Font FLabel = new("Segoe UI", 8f, FontStyle.Bold);
+        static readonly Font FLog   = new("Consolas", 9f);
 
-        //  Состояние устройств
+        // ── Состояние устройств ──────────────────────────────
         bool _b1On = true, _b2On = true;
         bool _p1On = true, _p2On = true, _p3On = true, _p4On = true;
-
-        //  Последнее чтение
         SensorReading? _last;
 
-        // Таймер
+        // ── Таймер ───────────────────────────────────────────
         readonly System.Windows.Forms.Timer _timer = new();
 
-        // Котлы 
+        // ── Котлы — метки ────────────────────────────────────
         Label lblB1Temp = null!, lblB1Press = null!, lblB1Status = null!, lblB1Alert = null!;
         Label lblB2Temp = null!, lblB2Press = null!, lblB2Status = null!, lblB2Alert = null!;
         ToggleSwitch togB1 = null!, togB2 = null!;
 
-        // Насосы 
+        // ── Насосы — метки ───────────────────────────────────
         readonly Label[] pPress  = new Label[4];
         readonly Label[] pStatus = new Label[4];
         readonly Label[] pAlert  = new Label[4];
         readonly ToggleSwitch[] pTog = new ToggleSwitch[4];
 
-        //Прочее 
-        ListBox lstLog     = null!;
-        Label   lblStatus  = null!;
+        // ── Прочее ───────────────────────────────────────────
+        ListBox lstLog    = null!;
+        Label   lblStatus = null!;
+
+        // ══════════════════════════════════════════════════════
+        //  ГРАФИК
+        //  Всё хранится как ObservablePoint(unixSec, temp).
+        //  Ось X настроена на labeler: unixSec → "HH:mm:ss".
+        //  Это единственный корректный способ — DateTimePoint
+        //  требует отдельной настройки масштаба и не работает
+        //  с MinLimit/MaxLimit в секундах.
+        // ══════════════════════════════════════════════════════
         CartesianChart chart = null!;
-        readonly List<ObservablePoint> _b1Pts = new();
-        readonly List<ObservablePoint> _b2Pts = new();
-        int _chartIdx = 0;
+        Axis chartXAxis = null!;
+
+        // Все накопленные точки (время + температуры)
+        readonly List<(double UnixSec, double B1, double B2)> _allPts = new();
+
+        // Серии, привязанные к графику
+        readonly List<ObservablePoint> _b1Series = new();
+        readonly List<ObservablePoint> _b2Series = new();
+
+        // Видимое окно: ширина в секундах и смещение назад от конца
+        const double WindowSec    = 120.0;
+        double       _offsetSec   = 0.0;   // 0 = правый край = последняя точка
+
+        // Скроллбар
+        HScrollBar hscroll = null!;
+        bool _sbUpdating = false;
+
+        // Тулбар графика
+        DateTimePicker datePicker = null!;
+        CheckBox       chkLive    = null!;
+        bool           _liveMode  = true;
 
         // ─────────────────────────────────────────────────────
         public MainForm()
@@ -76,12 +102,29 @@ namespace BoilerAutomation
 
             BuildUI();
 
+            // Загрузить уже существующие точки из файла при старте
+            LoadAllPointsFromFile();
+
             _timer.Interval = TelegramConfig.RefreshMs;
             _timer.Tick    += (s, e) => RefreshData();
             _timer.Start();
 
             RefreshData();
             Log("ℹ Система запущена.");
+        }
+
+        // ── Загрузить все точки из файла (при старте) ────────
+        void LoadAllPointsFromFile()
+        {
+            var all = SensorDataReader.ReadAll(TelegramConfig.DataFilePath);
+            foreach (var r in all)
+            {
+                double t = ToUnix(r.Timestamp);
+                _allPts.Add((t, r.Boiler1Temp, r.Boiler2Temp));
+                _b1Series.Add(new ObservablePoint(t, r.Boiler1Temp));
+                _b2Series.Add(new ObservablePoint(t, r.Boiler2Temp));
+            }
+            if (_allPts.Count > 0) UpdateChartWindow();
         }
 
         // ══════════════════════════════════════════════════════
@@ -116,7 +159,6 @@ namespace BoilerAutomation
 
             var logo = Lbl("🔥 Котельная", new Font("Segoe UI", 14f, FontStyle.Bold), CTextPrimary);
             logo.Location = new Point(20, 12);
-
             var sub = Lbl("Система мониторинга и управления", FSmall, CTextGray);
             sub.Location = new Point(22, 38);
 
@@ -145,9 +187,7 @@ namespace BoilerAutomation
         }
 
         // ══════════════════════════════════════════════════════
-        //  TAB 1: МОНИТОРИНГ
-        //  Карточки имеют ФИКСИРОВАННУЮ высоту — никакого
-        //  AutoSize на самих карточках, чтобы они не росли.
+        //  TAB 1 — МОНИТОРИНГ
         // ══════════════════════════════════════════════════════
         TabPage BuildMonitorTab()
         {
@@ -155,30 +195,21 @@ namespace BoilerAutomation
             var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = CBackground };
             page.Controls.Add(scroll);
 
-            // Внешний контейнер — только вертикальный стек секций
             var stack = new FlowLayoutPanel
             {
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents  = false,
-                AutoSize      = true,
-                AutoSizeMode  = AutoSizeMode.GrowAndShrink,
-                Dock          = DockStyle.Top,
-                BackColor     = CBackground,
-                Padding       = new Padding(10, 8, 10, 8),
+                FlowDirection = FlowDirection.TopDown, WrapContents = false,
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Dock = DockStyle.Top, BackColor = CBackground,
+                Padding = new Padding(10, 8, 10, 8),
             };
 
             // ─── Котлы ───────────────────────────────────────
             stack.Controls.Add(SectionHdr("Котлы"));
-
-            // Строка котлов: TableLayoutPanel с % колонками (не AutoSize)
             var boilerRow = new TableLayoutPanel
             {
-                ColumnCount = 2,
-                Height      = 175,
-                BackColor   = CBackground,
-                Margin      = new Padding(0, 0, 0, 4),
+                ColumnCount = 2, Height = 180, BackColor = CBackground,
+                Margin = new Padding(0, 0, 0, 4),
             };
-            // Ширина подстраивается под scroll
             scroll.Resize += (s, e) => boilerRow.Width = scroll.ClientSize.Width - 20;
             boilerRow.Width = 1200;
             boilerRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
@@ -192,13 +223,10 @@ namespace BoilerAutomation
 
             // ─── Насосы ──────────────────────────────────────
             stack.Controls.Add(SectionHdr("Насосы"));
-
             var pumpRow = new TableLayoutPanel
             {
-                ColumnCount = 4,
-                Height      = 145,
-                BackColor   = CBackground,
-                Margin      = new Padding(0, 0, 0, 4),
+                ColumnCount = 4, Height = 150, BackColor = CBackground,
+                Margin = new Padding(0, 0, 0, 4),
             };
             scroll.Resize += (s, e) => pumpRow.Width = scroll.ClientSize.Width - 20;
             pumpRow.Width = 1200;
@@ -208,10 +236,7 @@ namespace BoilerAutomation
             for (int i = 0; i < 4; i++)
             {
                 var (card, lp, ls, la, tog) = MakePumpCard($"💧 Насос {i + 1}", $"Pump{i + 1}");
-                pPress[i]  = lp;
-                pStatus[i] = ls;
-                pAlert[i]  = la;
-                pTog[i]    = tog;
+                pPress[i] = lp; pStatus[i] = ls; pAlert[i] = la; pTog[i] = tog;
                 pumpRow.Controls.Add(card, i, 0);
             }
             stack.Controls.Add(pumpRow);
@@ -226,42 +251,42 @@ namespace BoilerAutomation
         {
             var card = new CardPanel { Dock = DockStyle.Fill, Margin = new Padding(5) };
 
+            var btnInfo = MakeInfoBtn(tag, title);
+            card.Resize += (s, e) => btnInfo.Location = new Point(card.Width - 32, 10);
+
             var tog = new ToggleSwitch { Checked = true };
-            tog.Location = new Point(card.Width - 66, 14);
-            card.Resize += (s, e) => tog.Location = new Point(card.Width - 66, 14);
+            card.Resize += (s, e) => tog.Location = new Point(card.Width - 90, 13);
 
-            var lblName   = Lbl(title,     FTitle,  CTextPrimary, new Point(14, 14));
-            var lblStatus = Lbl("Включён", FSmall,  CGreen,       new Point(16, 34));
+            var lblName   = Lbl(title,     FTitle, CTextPrimary, new Point(14, 14));
+            var lblStatus = Lbl("Включён", FSmall, CGreen,       new Point(16, 34));
 
-            var sep = new Panel { BackColor = CBorder, Height = 1, Location = new Point(14, 52) };
+            var sep = new Panel { BackColor = CBorder, Height = 1, Location = new Point(14, 54) };
             card.Resize += (s, e) => sep.Width = card.Width - 28;
 
-            var capT = Lbl("ТЕМПЕРАТУРА", FLabel, CTextGray, new Point(14, 62));
-            var lblT = Lbl("—°C",         FBig,   CBlue,     new Point(14, 78));
+            var capT = Lbl("ТЕМПЕРАТУРА", FLabel, CTextGray, new Point(14, 64));
+            var lblT = Lbl("—°C",         FBig,   CBlue,     new Point(14, 80));
 
-            var capP = Lbl("ДАВЛЕНИЕ", FLabel, CTextGray, new Point(14, 62));
-            var lblP = Lbl("— бар",    FBig,   CBlue,     new Point(14, 78));
+            var capP = Lbl("ДАВЛЕНИЕ", FLabel, CTextGray, new Point(14, 64));
+            var lblP = Lbl("— бар",    FBig,   CBlue,     new Point(14, 80));
             card.Resize += (s, e) =>
             {
                 int mid = card.Width / 2;
-                capP.Location = new Point(mid, 62);
-                lblP.Location = new Point(mid, 78);
+                capP.Location = new Point(mid, 64);
+                lblP.Location = new Point(mid, 80);
             };
 
             var lblAlert = new Label
             {
                 Text = "", Font = FSmall, ForeColor = CAlertFg, BackColor = CAlertBg,
                 AutoSize = true, Visible = false,
-                Padding = new Padding(7, 3, 7, 3), Location = new Point(14, 132),
+                Padding = new Padding(7, 3, 7, 3), Location = new Point(14, 136),
             };
 
-            // ВАЖНО: Tag устанавливается ДО подписки на событие
             tog.Tag = tag;
             tog.CheckedChanged += OnToggle;
 
             card.Controls.AddRange(new Control[]
-                { lblName, lblStatus, sep, capT, lblT, capP, lblP, lblAlert, tog });
-
+                { lblName, lblStatus, sep, capT, lblT, capP, lblP, lblAlert, tog, btnInfo });
             return (card, lblT, lblP, lblStatus, lblAlert, tog);
         }
 
@@ -271,45 +296,155 @@ namespace BoilerAutomation
         {
             var card = new CardPanel { Dock = DockStyle.Fill, Margin = new Padding(5) };
 
+            var btnInfo = MakeInfoBtn(tag, title);
+            card.Resize += (s, e) => btnInfo.Location = new Point(card.Width - 32, 8);
+
             var tog = new ToggleSwitch { Checked = true };
-            tog.Location = new Point(card.Width - 66, 10);
-            card.Resize += (s, e) => tog.Location = new Point(card.Width - 66, 10);
+            card.Resize += (s, e) => tog.Location = new Point(card.Width - 88, 9);
 
             var lblName   = Lbl(title,     FMed,   CTextPrimary, new Point(12, 10));
             var lblStatus = Lbl("Включён", FSmall, CGreen,       new Point(14, 28));
 
-            var sep = new Panel { BackColor = CBorder, Height = 1, Location = new Point(12, 46) };
+            var sep = new Panel { BackColor = CBorder, Height = 1, Location = new Point(12, 48) };
             card.Resize += (s, e) => sep.Width = card.Width - 24;
 
-            var capP  = Lbl("ДАВЛЕНИЕ", FLabel, CTextGray, new Point(12, 55));
-            var lblP  = Lbl("— бар",    FPump,  CBlue,     new Point(12, 70));
+            var capP = Lbl("ДАВЛЕНИЕ", FLabel, CTextGray, new Point(12, 57));
+            var lblP = Lbl("— бар",    FPump,  CBlue,     new Point(12, 73));
 
             var lblAlert = new Label
             {
                 Text = "", Font = FSmall, ForeColor = CAlertFg, BackColor = CAlertBg,
                 AutoSize = true, Visible = false,
-                Padding = new Padding(6, 2, 6, 2), Location = new Point(12, 102),
+                Padding = new Padding(6, 2, 6, 2), Location = new Point(12, 106),
             };
 
             tog.Tag = tag;
             tog.CheckedChanged += OnToggle;
 
             card.Controls.AddRange(new Control[]
-                { lblName, lblStatus, sep, capP, lblP, lblAlert, tog });
-
+                { lblName, lblStatus, sep, capP, lblP, lblAlert, tog, btnInfo });
             return (card, lblP, lblStatus, lblAlert, tog);
         }
 
-        // ── Tab 2: График ────────────────────────────────────
+        // ── Кнопка ℹ ─────────────────────────────────────────
+        Button MakeInfoBtn(string deviceId, string displayName)
+        {
+            var btn = new Button
+            {
+                Text      = "ℹ",
+                Size      = new Size(24, 24),
+                FlatStyle = FlatStyle.Flat,
+                Font      = new Font("Segoe UI", 9f),
+                ForeColor = CTextGray,
+                BackColor = Color.FromArgb(240, 242, 245),
+                Cursor    = Cursors.Hand,
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            btn.Click += (s, e) =>
+            {
+                using var dlg = new DeviceInfoForm(deviceId, displayName);
+                dlg.ShowDialog(this);
+            };
+            return btn;
+        }
+
+        // ══════════════════════════════════════════════════════
+        //  TAB 2 — ГРАФИК
+        // ══════════════════════════════════════════════════════
         TabPage BuildChartTab()
         {
             var page = new TabPage("📈 График температуры") { BackColor = CBackground };
-            var wrap = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(16), Margin = new Padding(10) };
 
-            var title = Lbl("Температура котлов (°C)", FTitle, CTextPrimary);
-            title.Dock    = DockStyle.Top;
-            title.Padding = new Padding(0, 0, 0, 8);
+            var outer = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1,
+                BackColor = CBackground, Padding = new Padding(8),
+            };
+            outer.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            outer.RowStyles.Add(new RowStyle(SizeType.Percent,  100));
+            outer.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
 
+            // ─── Тулбар ───────────────────────────────────────
+            var toolbar = new Panel { Dock = DockStyle.Fill, BackColor = CBackground };
+
+            var titleLbl = Lbl("Температура котлов (°C)", FTitle, CTextPrimary, new Point(0, 12));
+
+            // Цветные легенды
+            var leg1bg = new Panel { BackColor = CBlue,  Size = new Size(16, 3) };
+            var leg1tx = Lbl("Котёл 1", FSmall, CTextGray);
+            var leg2bg = new Panel { BackColor = CGreen, Size = new Size(16, 3) };
+            var leg2tx = Lbl("Котёл 2", FSmall, CTextGray);
+            toolbar.Resize += (s, e) =>
+            {
+                leg1bg.Location = new Point(260, 22); leg1tx.Location = new Point(280, 14);
+                leg2bg.Location = new Point(340, 22); leg2tx.Location = new Point(360, 14);
+            };
+
+            // DateTimePicker
+            var lblDate = Lbl("Дата:", FSmall, CTextGray);
+            datePicker  = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Short,
+                Value  = DateTime.Today,
+                Font   = new Font("Segoe UI", 9f),
+                Size   = new Size(110, 24),
+            };
+            datePicker.ValueChanged += DatePicker_Changed;
+
+            // Чекбокс живой режим
+            chkLive = new CheckBox
+            {
+                Text = "Живой режим", Font = FSmall, Checked = true, AutoSize = true,
+            };
+            chkLive.CheckedChanged += (s, e) =>
+            {
+                _liveMode = chkLive.Checked;
+                datePicker.Enabled = !_liveMode;
+                if (_liveMode) { _offsetSec = 0; RebuildSeriesFromAllPts(); UpdateChartWindow(); SyncScrollbar(); }
+            };
+
+            // Позиционирование справа
+            toolbar.Resize += (s, e) =>
+            {
+                lblDate.Location    = new Point(toolbar.Width - 310, 14);
+                datePicker.Location = new Point(toolbar.Width - 268, 11);
+                chkLive.Location    = new Point(toolbar.Width - 148, 14);
+            };
+
+            toolbar.Controls.AddRange(new Control[]
+                { titleLbl, leg1bg, leg1tx, leg2bg, leg2tx, lblDate, datePicker, chkLive });
+
+            // ─── Ось X ────────────────────────────────────────
+            // Хранит Unix-секунды (double). Labeler преобразует обратно в DateTime.
+            chartXAxis = new Axis
+            {
+                Name            = "Время",
+                NamePaint       = new SolidColorPaint(SKColor.Parse("#5F6368")),
+                LabelsPaint     = new SolidColorPaint(SKColor.Parse("#5F6368")),
+                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#E8EAED")),
+                TextSize        = 10,
+                Labeler = val =>
+                {
+                    try
+                    {
+                        // val — секунды с Unix-эпохи (UTC)
+                        var dt = DateTime.UnixEpoch.AddSeconds(val).ToLocalTime();
+                        return dt.ToString("HH:mm:ss");
+                    }
+                    catch { return ""; }
+                },
+            };
+
+            var yAxis = new Axis
+            {
+                Name            = "°C",
+                NamePaint       = new SolidColorPaint(SKColor.Parse("#5F6368")),
+                LabelsPaint     = new SolidColorPaint(SKColor.Parse("#5F6368")),
+                SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#E8EAED")),
+                TextSize = 10, MinLimit = 40, MaxLimit = 110,
+            };
+
+            // ─── CartesianChart ───────────────────────────────
             chart = new CartesianChart
             {
                 Dock   = DockStyle.Fill,
@@ -318,9 +453,9 @@ namespace BoilerAutomation
                     new LineSeries<ObservablePoint>
                     {
                         Name           = "Котёл 1",
-                        Values         = _b1Pts,
+                        Values         = _b1Series,
                         Stroke         = new SolidColorPaint(SKColor.Parse("#1A73E8")) { StrokeThickness = 2.5f },
-                        Fill           = new SolidColorPaint(SKColor.Parse("#1A73E820")),
+                        Fill           = new SolidColorPaint(SKColor.Parse("#1A73E818")),
                         GeometrySize   = 5,
                         GeometryStroke = new SolidColorPaint(SKColor.Parse("#1A73E8")) { StrokeThickness = 2 },
                         GeometryFill   = new SolidColorPaint(SKColors.White),
@@ -329,34 +464,37 @@ namespace BoilerAutomation
                     new LineSeries<ObservablePoint>
                     {
                         Name           = "Котёл 2",
-                        Values         = _b2Pts,
+                        Values         = _b2Series,
                         Stroke         = new SolidColorPaint(SKColor.Parse("#34A853")) { StrokeThickness = 2.5f },
-                        Fill           = new SolidColorPaint(SKColor.Parse("#34A85320")),
+                        Fill           = new SolidColorPaint(SKColor.Parse("#34A85318")),
                         GeometrySize   = 5,
                         GeometryStroke = new SolidColorPaint(SKColor.Parse("#34A853")) { StrokeThickness = 2 },
                         GeometryFill   = new SolidColorPaint(SKColors.White),
                         YToolTipLabelFormatter = p => $"Котёл 2: {p.Coordinate.PrimaryValue:F1}°C",
                     },
                 },
-                XAxes = new[] { new Axis {
-                    Name = "Обновления",
-                    NamePaint       = new SolidColorPaint(SKColor.Parse("#5F6368")),
-                    LabelsPaint     = new SolidColorPaint(SKColor.Parse("#5F6368")),
-                    SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#E8EAED")),
-                    TextSize = 10,
-                }},
-                YAxes = new[] { new Axis {
-                    Name = "°C",
-                    NamePaint       = new SolidColorPaint(SKColor.Parse("#5F6368")),
-                    LabelsPaint     = new SolidColorPaint(SKColor.Parse("#5F6368")),
-                    SeparatorsPaint = new SolidColorPaint(SKColor.Parse("#E8EAED")),
-                    TextSize = 10, MinLimit = 40, MaxLimit = 110,
-                }},
+                XAxes = new[] { chartXAxis },
+                YAxes = new[] { yAxis },
             };
 
-            wrap.Controls.Add(chart);
-            wrap.Controls.Add(title);
-            page.Controls.Add(wrap);
+            chart.MouseWheel += Chart_MouseWheel;
+
+            // ─── HScrollBar ───────────────────────────────────
+            hscroll = new HScrollBar
+            {
+                Dock        = DockStyle.Fill,
+                Minimum     = 0,
+                Maximum     = 1000 + 100 - 1,   // Maximum + LargeChange - 1
+                LargeChange = 100,
+                SmallChange = 20,
+                Value       = 1000,
+            };
+            hscroll.Scroll += HScroll_Scroll;
+
+            outer.Controls.Add(toolbar, 0, 0);
+            outer.Controls.Add(chart,   0, 1);
+            outer.Controls.Add(hscroll, 0, 2);
+            page.Controls.Add(outer);
             return page;
         }
 
@@ -368,7 +506,6 @@ namespace BoilerAutomation
 
             var top   = new Panel { Dock = DockStyle.Top, Height = 42, BackColor = CCard };
             var title = Lbl("Журнал событий", FTitle, CTextPrimary, new Point(0, 10));
-
             var btnClear = new RoundBtn("Очистить", CRed);
             btnClear.Click += (s, e) => lstLog.Items.Clear();
             top.Resize += (s, e) => btnClear.Location = new Point(top.Width - 106, 6);
@@ -400,7 +537,9 @@ namespace BoilerAutomation
             return bar;
         }
 
+        // ══════════════════════════════════════════════════════
         //  ОБНОВЛЕНИЕ ДАННЫХ
+        // ══════════════════════════════════════════════════════
         void RefreshData()
         {
             if (_last != null)
@@ -410,35 +549,188 @@ namespace BoilerAutomation
             if (r == null) { lblStatus.Text = "⚠ Файл не найден: " + TelegramConfig.DataFilePath; return; }
             _last = r;
 
+            // Мониторинг
             ApplyBoiler(r.Boiler1Temp, r.Boiler1Pressure, _b1On, lblB1Temp, lblB1Press, lblB1Status, lblB1Alert);
             ApplyBoiler(r.Boiler2Temp, r.Boiler2Pressure, _b2On, lblB2Temp, lblB2Press, lblB2Status, lblB2Alert);
-
             double[] pp = { r.Pump1Pressure, r.Pump2Pressure, r.Pump3Pressure, r.Pump4Pressure };
             bool[]   po = { _p1On, _p2On, _p3On, _p4On };
-            for (int i = 0; i < 4; i++)
-                ApplyPump(pp[i], po[i], pPress[i], pStatus[i], pAlert[i]);
+            for (int i = 0; i < 4; i++) ApplyPump(pp[i], po[i], pPress[i], pStatus[i], pAlert[i]);
 
-            // График
-            _b1Pts.Add(new ObservablePoint(_chartIdx, r.Boiler1Temp));
-            _b2Pts.Add(new ObservablePoint(_chartIdx, r.Boiler2Temp));
-            _chartIdx++;
-            if (_b1Pts.Count > 30) { _b1Pts.RemoveAt(0); _b2Pts.RemoveAt(0); }
-            chart.CoreChart.Update();
+            // Добавить точку в общий буфер
+            double unix = ToUnix(r.Timestamp);
 
-            lblStatus.Text = $"Обновлено: {r.Timestamp:HH:mm:ss}";
+            // Не дублируем если уже есть такая секунда
+            if (_allPts.Count == 0 || Math.Abs(_allPts[^1].UnixSec - unix) > 0.5)
+            {
+                _allPts.Add((unix, r.Boiler1Temp, r.Boiler2Temp));
+
+                if (_liveMode)
+                {
+                    // В живом режиме просто дописываем в серии
+                    _b1Series.Add(new ObservablePoint(unix, r.Boiler1Temp));
+                    _b2Series.Add(new ObservablePoint(unix, r.Boiler2Temp));
+                }
+            }
+
+            if (_liveMode)
+            {
+                _offsetSec = 0;
+                UpdateChartWindow();
+                SyncScrollbar();
+            }
+
+            lblStatus.Text = $"Обновлено: {r.Timestamp.ToLocalTime():HH:mm:ss}";
             CheckAlerts(r);
         }
 
+        // ── Пересобрать серии из _allPts (при смене режима / даты) ──
+        void RebuildSeriesFromAllPts()
+        {
+            _b1Series.Clear();
+            _b2Series.Clear();
+            foreach (var pt in _allPts)
+            {
+                _b1Series.Add(new ObservablePoint(pt.UnixSec, pt.B1));
+                _b2Series.Add(new ObservablePoint(pt.UnixSec, pt.B2));
+            }
+        }
+
+        // ── Пересобрать серии из файла для выбранной даты ────
+        void RebuildSeriesForDate(DateTime day)
+        {
+            _b1Series.Clear();
+            _b2Series.Clear();
+
+            var all = SensorDataReader.ReadAll(TelegramConfig.DataFilePath);
+            foreach (var r in all.Where(x => x.Timestamp.Date == day))
+            {
+                double t = ToUnix(r.Timestamp);
+                _b1Series.Add(new ObservablePoint(t, r.Boiler1Temp));
+                _b2Series.Add(new ObservablePoint(t, r.Boiler2Temp));
+            }
+        }
+
+        // ── Обновить видимое окно оси X ───────────────────────
+        void UpdateChartWindow()
+        {
+            // Берём диапазон из текущих серий
+            var pts = _b1Series;
+            if (pts.Count == 0)
+            {
+                chartXAxis.MinLimit = null;
+                chartXAxis.MaxLimit = null;
+                return;
+            }
+
+            double maxT = pts.Max(p => p.Coordinate.SecondaryValue);
+            double end  = maxT - _offsetSec;
+            double start= end - WindowSec;
+
+            chartXAxis.MinLimit = start;
+            chartXAxis.MaxLimit = end;
+        }
+
+        // ── DateTimePicker ────────────────────────────────────
+        void DatePicker_Changed(object? sender, EventArgs e)
+        {
+            if (_liveMode) return;
+            RebuildSeriesForDate(datePicker.Value.Date);
+            _offsetSec = 0;
+            UpdateChartWindow();
+            SyncScrollbar();
+        }
+
+        // ── Колёсо мыши на графике ────────────────────────────
+        void Chart_MouseWheel(object? sender, MouseEventArgs e)
+        {
+            double step = WindowSec * 0.15;
+            if (e.Delta > 0)
+                _offsetSec = Math.Max(0, _offsetSec - step);
+            else
+                _offsetSec = Math.Min(MaxOffset(), _offsetSec + step);
+
+            // Если прокрутили назад — выключаем живой режим
+            if (_offsetSec > 1.0 && _liveMode)
+            {
+                _liveMode = false;
+                chkLive.CheckedChanged -= null;
+                chkLive.Checked = false;
+                chkLive.CheckedChanged += (s, ev) =>
+                {
+                    _liveMode = chkLive.Checked;
+                    datePicker.Enabled = !_liveMode;
+                    if (_liveMode) { _offsetSec = 0; RebuildSeriesFromAllPts(); UpdateChartWindow(); SyncScrollbar(); }
+                };
+                datePicker.Enabled = true;
+            }
+            else if (_offsetSec < 0.5 && !_liveMode)
+            {
+                _liveMode = true;
+                chkLive.Checked = true;
+                datePicker.Enabled = false;
+                RebuildSeriesFromAllPts();
+            }
+
+            UpdateChartWindow();
+            SyncScrollbar();
+        }
+
+        // ── HScrollBar ────────────────────────────────────────
+        void HScroll_Scroll(object? sender, ScrollEventArgs e)
+        {
+            if (_sbUpdating) return;
+            double max   = MaxOffset();
+            // Value=1000 → конец (offset=0), Value=0 → начало (offset=max)
+            double ratio = 1.0 - (double)hscroll.Value / 1000.0;
+            _offsetSec   = ratio * max;
+
+            bool goLive = _offsetSec < 0.5;
+            if (goLive != _liveMode)
+            {
+                _liveMode = goLive;
+                chkLive.Checked = _liveMode;
+                datePicker.Enabled = !_liveMode;
+                if (_liveMode) RebuildSeriesFromAllPts();
+            }
+
+            UpdateChartWindow();
+        }
+
+        void SyncScrollbar()
+        {
+            if (hscroll == null) return;
+            _sbUpdating = true;
+            double max = MaxOffset();
+            int val = max < 1 ? 1000
+                : (int)((1.0 - _offsetSec / max) * 1000.0);
+            hscroll.Value = Math.Max(0, Math.Min(1000, val));
+            _sbUpdating = false;
+        }
+
+        double MaxOffset()
+        {
+            if (_b1Series.Count < 2) return 0;
+            double span = _b1Series.Max(p => p.Coordinate.SecondaryValue)
+                        - _b1Series.Min(p => p.Coordinate.SecondaryValue);
+            return Math.Max(0, span - WindowSec);
+        }
+
+        // ── Unix time helpers ─────────────────────────────────
+        static double ToUnix(DateTime dt)
+            => (dt.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
+
+        // ══════════════════════════════════════════════════════
+        //  ПРИМЕНЕНИЕ К КАРТОЧКАМ
+        // ══════════════════════════════════════════════════════
         void ApplyBoiler(double temp, double press, bool on,
             Label lT, Label lP, Label lS, Label lA)
         {
-            lT.Text      = on ? $"{temp:F1}°C"    : "—°C";
-            lP.Text      = on ? $"{press:F2} бар" : "— бар";
+            lT.Text = on ? $"{temp:F1}°C"    : "—°C";
+            lP.Text = on ? $"{press:F2} бар" : "— бар";
             lT.ForeColor = on ? CBlue : CTextGray;
             lP.ForeColor = on ? CBlue : CTextGray;
-            lS.Text      = on ? "Включён" : "Выключен";
-            lS.ForeColor = on ? CGreen    : CTextGray;
-
+            lS.Text = on ? "Включён" : "Выключен";
+            lS.ForeColor = on ? CGreen : CTextGray;
             bool lo = on && press < TelegramConfig.PressureMin;
             bool hi = on && press > TelegramConfig.PressureMax;
             lA.Visible = lo || hi;
@@ -448,11 +740,10 @@ namespace BoilerAutomation
 
         void ApplyPump(double press, bool on, Label lP, Label lS, Label lA)
         {
-            lP.Text      = on ? $"{press:F2} бар" : "— бар";
+            lP.Text = on ? $"{press:F2} бар" : "— бар";
             lP.ForeColor = on ? CBlue : CTextGray;
-            lS.Text      = on ? "Включён" : "Выключен";
-            lS.ForeColor = on ? CGreen    : CTextGray;
-
+            lS.Text = on ? "Включён" : "Выключен";
+            lS.ForeColor = on ? CGreen : CTextGray;
             bool lo = on && press < TelegramConfig.PressureMin;
             bool hi = on && press > TelegramConfig.PressureMax;
             lA.Visible = lo || hi;
@@ -473,7 +764,6 @@ namespace BoilerAutomation
             if (_p2On) Chk("Насос 2", r.Pump2Pressure);
             if (_p3On) Chk("Насос 3", r.Pump3Pressure);
             if (_p4On) Chk("Насос 4", r.Pump4Pressure);
-
             if (sb.Length > 0)
             {
                 Log("⚠ " + sb.ToString().Trim());
@@ -481,7 +771,7 @@ namespace BoilerAutomation
             }
         }
 
-        // Переключатели
+        // ── Переключатели ────────────────────────────────────
         void OnToggle(object? sender, EventArgs e)
         {
             if (sender is not ToggleSwitch tog) return;
@@ -495,8 +785,6 @@ namespace BoilerAutomation
                 case "Pump3":   _p3On = on; Log($"💧 Насос 3 {(on ? "включён" : "выключен")}"); break;
                 case "Pump4":   _p4On = on; Log($"💧 Насос 4 {(on ? "включён" : "выключен")}"); break;
             }
-
-            // Немедленно отразить изменение в UI (не ждём следующего тика)
             if (_last != null)
             {
                 ApplyBoiler(_last.Boiler1Temp, _last.Boiler1Pressure, _b1On, lblB1Temp, lblB1Press, lblB1Status, lblB1Alert);
@@ -520,7 +808,7 @@ namespace BoilerAutomation
             base.OnFormClosed(e);
         }
 
-        // Вспомогательные фабрики
+        // ── Утилиты ──────────────────────────────────────────
         static Label Lbl(string text, Font font, Color fore, Point? loc = null)
         {
             var l = new Label { Text = text, Font = font, ForeColor = fore, AutoSize = true };
@@ -530,133 +818,88 @@ namespace BoilerAutomation
 
         static Label SectionHdr(string text) => new Label
         {
-            Text      = text,
-            Font      = new Font("Segoe UI", 11f, FontStyle.Bold),
-            ForeColor = CTextPrimary,
-            AutoSize  = true,
-            Padding   = new Padding(4, 10, 0, 2),
+            Text = text, Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+            ForeColor = CTextPrimary, AutoSize = true,
+            Padding = new Padding(4, 10, 0, 2),
         };
     }
 
-    //
+    // ══════════════════════════════════════════════════════
     //  КАСТОМНЫЕ КОНТРОЛЫ
-    // 
+    // ══════════════════════════════════════════════════════
 
-    /// Белая карточка с закруглёнными углами.
     public class CardPanel : Panel
     {
         public CardPanel() { BackColor = Color.White; DoubleBuffered = true; }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            // Лёгкая тень
             for (int i = 3; i >= 1; i--)
             {
-                var sr = new Rectangle(i, i, Width - i * 2 - 1, Height - i * 2 - 1);
                 using var sp = new Pen(Color.FromArgb(10, 0, 0, 0), 1);
-                g.DrawPath(sp, MakePath(sr, 10));
+                g.DrawPath(sp, MakePath(new Rectangle(i, i, Width - i*2 - 1, Height - i*2 - 1), 10));
             }
-
             var rc = new Rectangle(1, 1, Width - 3, Height - 3);
-            using var brush = new SolidBrush(BackColor);
-            using var path  = MakePath(rc, 10);
-            g.FillPath(brush, path);
-
-            using var border = new Pen(Color.FromArgb(232, 234, 237), 1);
-            g.DrawPath(border, path);
+            using var br  = new SolidBrush(BackColor);
+            using var ph  = MakePath(rc, 10);
+            g.FillPath(br, ph);
+            using var bp  = new Pen(Color.FromArgb(232, 234, 237), 1);
+            g.DrawPath(bp, ph);
         }
-
         protected override void OnPaintBackground(PaintEventArgs e) { }
 
         internal static GraphicsPath MakePath(Rectangle r, int rad)
         {
             var p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, rad * 2, rad * 2, 180, 90);
-            p.AddArc(r.Right - rad * 2, r.Y, rad * 2, rad * 2, 270, 90);
-            p.AddArc(r.Right - rad * 2, r.Bottom - rad * 2, rad * 2, rad * 2, 0, 90);
-            p.AddArc(r.X, r.Bottom - rad * 2, rad * 2, rad * 2, 90, 90);
-            p.CloseFigure();
-            return p;
+            p.AddArc(r.X, r.Y, rad*2, rad*2, 180, 90);
+            p.AddArc(r.Right-rad*2, r.Y, rad*2, rad*2, 270, 90);
+            p.AddArc(r.Right-rad*2, r.Bottom-rad*2, rad*2, rad*2, 0, 90);
+            p.AddArc(r.X, r.Bottom-rad*2, rad*2, rad*2, 90, 90);
+            p.CloseFigure(); return p;
         }
     }
 
-    ///  Панель с закруглёнными углами (статус-пилюля в шапке).
     public class RoundPanel : Panel
     {
         readonly int _r;
         public RoundPanel(int r = 10) { _r = r; DoubleBuffered = true; }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var b = new SolidBrush(BackColor);
             var p = new GraphicsPath();
-            p.AddArc(0, 0, _r * 2, _r * 2, 180, 90);
-            p.AddArc(Width - _r * 2, 0, _r * 2, _r * 2, 270, 90);
-            p.AddArc(Width - _r * 2, Height - _r * 2, _r * 2, _r * 2, 0, 90);
-            p.AddArc(0, Height - _r * 2, _r * 2, _r * 2, 90, 90);
-            p.CloseFigure();
-            e.Graphics.FillPath(b, p);
+            p.AddArc(0, 0, _r*2, _r*2, 180, 90); p.AddArc(Width-_r*2, 0, _r*2, _r*2, 270, 90);
+            p.AddArc(Width-_r*2, Height-_r*2, _r*2, _r*2, 0, 90); p.AddArc(0, Height-_r*2, _r*2, _r*2, 90, 90);
+            p.CloseFigure(); e.Graphics.FillPath(b, p);
         }
         protected override void OnPaintBackground(PaintEventArgs e) { }
     }
 
-    ///  iOS-style переключатель ВКЛ/ВЫКЛ. 
     public class ToggleSwitch : Control
     {
         bool _checked;
-
         public event EventHandler? CheckedChanged;
-
         public bool Checked
         {
             get => _checked;
-            set
-            {
-                if (_checked == value) return;
-                _checked = value;
-                Invalidate();
-                CheckedChanged?.Invoke(this, EventArgs.Empty);
-            }
+            set { if (_checked == value) return; _checked = value; Invalidate(); CheckedChanged?.Invoke(this, EventArgs.Empty); }
         }
-
-        public ToggleSwitch()
-        {
-            Size           = new Size(52, 28);
-            Cursor         = Cursors.Hand;
-            DoubleBuffered = true;
-        }
-
-        protected override void OnClick(EventArgs e)
-        {
-            Checked = !Checked;
-            base.OnClick(e);
-        }
-
+        public ToggleSwitch() { Size = new Size(52, 28); Cursor = Cursors.Hand; DoubleBuffered = true; }
+        protected override void OnClick(EventArgs e) { Checked = !Checked; base.OnClick(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            Color trackColor = _checked
-                ? Color.FromArgb(26, 115, 232)
-                : Color.FromArgb(200, 202, 206);
-
-            using var tb = new SolidBrush(trackColor);
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            using var tb = new SolidBrush(_checked ? Color.FromArgb(26,115,232) : Color.FromArgb(200,202,206));
             g.FillEllipse(tb, 0, 0, Height, Height);
-            g.FillEllipse(tb, Width - Height, 0, Height, Height);
-            g.FillRectangle(tb, Height / 2, 0, Width - Height, Height);
-
-            int tx = _checked ? Width - Height + 3 : 3;
+            g.FillEllipse(tb, Width-Height, 0, Height, Height);
+            g.FillRectangle(tb, Height/2, 0, Width-Height, Height);
+            int tx = _checked ? Width-Height+3 : 3;
             using var wb = new SolidBrush(Color.White);
-            g.FillEllipse(wb, tx, 3, Height - 6, Height - 6);
+            g.FillEllipse(wb, tx, 3, Height-6, Height-6);
         }
     }
 
-    ///  Кнопка с закруглёнными углами. 
     public class RoundBtn : Button
     {
         public RoundBtn(string text, Color bg)
@@ -664,21 +907,16 @@ namespace BoilerAutomation
             Text = text; Size = new Size(100, 30);
             FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0;
             BackColor = bg; ForeColor = Color.White;
-            Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            Cursor = Cursors.Hand;
+            Font = new Font("Segoe UI", 9f, FontStyle.Bold); Cursor = Cursors.Hand;
         }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var b = new SolidBrush(BackColor);
             var p = new GraphicsPath(); int r = 8; var rc = ClientRectangle;
-            p.AddArc(rc.X, rc.Y, r * 2, r * 2, 180, 90);
-            p.AddArc(rc.Right - r * 2, rc.Y, r * 2, r * 2, 270, 90);
-            p.AddArc(rc.Right - r * 2, rc.Bottom - r * 2, r * 2, r * 2, 0, 90);
-            p.AddArc(rc.X, rc.Bottom - r * 2, r * 2, r * 2, 90, 90);
-            p.CloseFigure();
-            e.Graphics.FillPath(b, p);
+            p.AddArc(rc.X,rc.Y,r*2,r*2,180,90); p.AddArc(rc.Right-r*2,rc.Y,r*2,r*2,270,90);
+            p.AddArc(rc.Right-r*2,rc.Bottom-r*2,r*2,r*2,0,90); p.AddArc(rc.X,rc.Bottom-r*2,r*2,r*2,90,90);
+            p.CloseFigure(); e.Graphics.FillPath(b, p);
             TextRenderer.DrawText(e.Graphics, Text, Font, rc, ForeColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
